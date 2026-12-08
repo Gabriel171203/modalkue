@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Guide } from "./Guide";
+import { ThemeToggle } from "./ThemeToggle";
 import { Button, Modal, cn } from "./ui";
 
 export type TabId = "ringkasan" | "bahan" | "resep" | "simulasi";
@@ -38,212 +45,109 @@ export function Header({
   onChange: (tab: TabId) => void;
   onReset: () => void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-        toggleRef.current?.focus();
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [menuOpen]);
-
-  function selectTab(tab: TabId) {
-    setMenuOpen(false);
-    onChange(tab);
-  }
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setScrolled(window.scrollY > 10);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    frame = window.requestAnimationFrame(update);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   return (
     <>
-      {menuOpen ? (
-        <div
-          className="animate-fade-in fixed inset-0 z-30 bg-ink/20 backdrop-blur-[2px]"
-          aria-hidden
-          onClick={() => setMenuOpen(false)}
-        />
-      ) : null}
-
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
-        <div className="glass relative mx-auto max-w-6xl rounded-3xl px-3 sm:px-4">
-          {/* Top bar */}
-          <div className="flex h-14 items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
+      <header
+        className={cn(
+          "sticky top-0 z-40 px-3 transition-[padding] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] sm:px-4",
+          scrolled ? "pt-2 sm:pt-2.5" : "pt-3 sm:pt-4",
+        )}
+      >
+        <div className="mx-auto max-w-[1200px]">
+          <div
+            className={cn(
+              "glass-nav flex items-center justify-between gap-2 rounded-full transition-[padding] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
+              scrolled
+                ? "glass-nav-strong px-2 py-1.5 sm:px-2.5"
+                : "px-2.5 py-2 sm:px-3",
+            )}
+          >
+            <div className="flex min-w-0 items-center gap-2">
               <span
                 role="img"
                 aria-label="ModalKue"
-                className="block h-7 shrink-0 rounded-lg bg-no-repeat sm:h-8"
+                className={cn(
+                  "logo-mark block shrink-0 rounded-lg bg-no-repeat transition-[height] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
+                  scrolled ? "h-6 sm:h-7" : "h-7 sm:h-8",
+                )}
                 style={{
                   aspectRatio: "532 / 130",
-                  backgroundImage: "url('/new-logo.png')",
-                  backgroundSize: "145.49% auto",
-                  backgroundPosition: "54.13% 50%",
+                  backgroundSize: "112% auto",
+                  backgroundPosition: "50% 50%",
                 }}
               />
-              <span className="hidden h-6 w-px shrink-0 bg-line/80 sm:block" />
-              <span className="hidden text-[10.5px] leading-4 text-faint sm:block">
-                Kalkulator HPP
-                <br />
-                & margin resep
-              </span>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="hidden items-center gap-1.5 rounded-full border border-white/60 bg-white/40 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.08em] text-faint backdrop-blur-xl md:inline-flex">
-                <span className="size-1.5 rounded-full bg-accent/70" />
-                Tersimpan lokal
-              </span>
+            <nav aria-label="Navigasi utama" className="hidden md:block">
+              <TabNav
+                active={active}
+                onChange={onChange}
+                variant="desktop"
+                condensed={scrolled}
+              />
+            </nav>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <ThemeToggle className={scrolled ? "size-8" : "size-9"} />
               <button
                 type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setGuideOpen(true);
-                }}
+                onClick={() => setGuideOpen(true)}
                 aria-label="Panduan penggunaan"
                 title="Panduan penggunaan"
-                className="grid size-9 cursor-pointer place-items-center rounded-full border border-white/70 bg-white/55 text-muted shadow-sm shadow-black/5 backdrop-blur-xl transition-all hover:bg-white/75 hover:text-ink active:scale-95"
+                className={cn(
+                  "grid cursor-pointer place-items-center rounded-full text-muted transition-all duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink/[0.05] hover:text-ink active:scale-95",
+                  scrolled ? "size-8" : "size-9",
+                )}
               >
                 <HelpIcon className="size-4" />
               </button>
               <button
-                ref={toggleRef}
                 type="button"
-                onClick={() => setMenuOpen((open) => !open)}
-                aria-expanded={menuOpen}
-                aria-controls="main-menu"
-                aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-                className="relative grid size-9 cursor-pointer place-items-center rounded-full border border-white/70 bg-white/55 text-ink shadow-sm shadow-black/5 backdrop-blur-xl transition-all hover:bg-white/75 active:scale-95"
+                onClick={() => setConfirmOpen(true)}
+                aria-label="Reset data"
+                title="Reset data contoh"
+                className={cn(
+                  "grid cursor-pointer place-items-center rounded-full text-muted transition-all duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-danger-soft hover:text-danger active:scale-95",
+                  scrolled ? "size-8" : "size-9",
+                )}
               >
-                <span aria-hidden className="flex w-4 flex-col items-end gap-[3px]">
-                  <span
-                    className={cn(
-                      "h-[1.5px] rounded-full bg-current transition-all duration-200",
-                      menuOpen
-                        ? "w-4 translate-y-[4.5px] rotate-45"
-                        : "w-4",
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      "h-[1.5px] rounded-full bg-current transition-all duration-200",
-                      menuOpen ? "w-0 opacity-0" : "w-3",
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      "h-[1.5px] rounded-full bg-current transition-all duration-200",
-                      menuOpen
-                        ? "w-4 -translate-y-[4.5px] -rotate-45"
-                        : "w-4",
-                    )}
-                  />
-                </span>
+                <ResetIcon className="size-4" />
               </button>
             </div>
           </div>
-
-          {/* Dropdown menu */}
-          {menuOpen ? (
-            <div
-              id="main-menu"
-              ref={menuRef}
-              className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 origin-top animate-scale-in"
-            >
-              <div className="glass-strong max-h-[calc(100dvh-6.5rem)] overflow-y-auto scrollbar-thin rounded-3xl p-2">
-                <nav aria-label="Navigasi utama" className="space-y-1">
-                  {TABS.map((tab) => {
-                    const isActive = active === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => selectTab(tab.id)}
-                        aria-current={isActive ? "page" : undefined}
-                        className={cn(
-                          "group flex w-full cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition-colors duration-150",
-                          isActive
-                            ? "bg-accent text-white shadow-md shadow-accent/20"
-                            : "text-ink hover:bg-white/55",
-                        )}
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-semibold leading-tight">
-                            {tab.label}
-                          </span>
-                          <span
-                            className={cn(
-                              "mt-0.5 block text-[11px] leading-tight",
-                              isActive ? "text-white/70" : "text-faint",
-                            )}
-                          >
-                            {tab.desc}
-                          </span>
-                        </span>
-                        {isActive ? (
-                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/20 text-white">
-                            <CheckIcon className="size-3" />
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </nav>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setGuideOpen(true);
-                  }}
-                  className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left text-ink transition-colors duration-150 hover:bg-white/55"
-                >
-                  {/* <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-white/60 bg-white/50 text-accent transition-colors group-hover:bg-white/70">
-                    <HelpIcon className="size-4" />
-                  </span> */}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold leading-tight">
-                      Panduan penggunaan
-                    </span>
-                    <span className="mt-0.5 block text-[11px] leading-tight text-faint">
-                      Langkah singkat memakai ModalKue
-                    </span>
-                  </span>
-                </button>
-
-                <div className="my-2 h-px bg-white/60" />
-
-                <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-faint">
-                    <span className="size-1.5 rounded-full bg-accent/70" />
-                    Tersimpan lokal
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setConfirmOpen(true);
-                    }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-danger/20 bg-danger-soft/60 px-2.5 py-1 text-[11px] font-medium text-danger transition-colors hover:bg-danger-soft active:scale-[0.97]"
-                    title="Muat ulang data contoh. Perubahan yang tersimpan akan hilang."
-                  >
-                    <ResetIcon className="size-3.5" />
-                    Reset data
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : null}
         </div>
       </header>
 
-      {/* Reset confirmation modal */}
+      <nav
+        aria-label="Navigasi utama"
+        className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+      >
+        <div className="mx-auto w-full max-w-md">
+          <TabNav active={active} onChange={onChange} variant="dock" />
+        </div>
+      </nav>
+
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
@@ -266,12 +170,13 @@ export function Header({
           </>
         }
       >
-        <div className="rounded-2xl border border-warn/25 bg-warn-soft/80 px-4 py-3.5 backdrop-blur-xl">
-          <p className="text-[13px] font-semibold text-[#7c3a06]">
+        <div className="rounded-[1.5rem] border border-warn/20 bg-warn-soft/70 px-4 py-3.5">
+          <p className="text-[13px] font-semibold text-warn">
             Tindakan ini tidak dapat dibatalkan
           </p>
-          <p className="mt-1 text-[12.5px] leading-5 text-[#7c3a06]/80">
-            Resep dan bahan yang sudah Anda simpan di perangkat ini akan dihapus semua dan digantikan dengan data contoh home bakery.
+          <p className="mt-1 text-[12.5px] leading-5 text-warn/80">
+            Resep dan bahan yang sudah Anda simpan di perangkat ini akan dihapus
+            semua dan digantikan dengan data contoh home bakery.
           </p>
         </div>
       </Modal>
@@ -288,24 +193,165 @@ export function Header({
   );
 }
 
-/* ─── Icons ─────────────────────────────────────────────────────────────── */
+function TabNav({
+  active,
+  onChange,
+  variant,
+  condensed = false,
+}: {
+  active: TabId;
+  onChange: (tab: TabId) => void;
+  variant: "desktop" | "dock";
+  condensed?: boolean;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
-function CheckIcon({ className }: { className?: string }) {
+  const measure = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const el = container.querySelector<HTMLButtonElement>(
+      `[data-tab="${active}"]`,
+    );
+    if (!el) return;
+    setIndicator({
+      left: el.offsetLeft,
+      top: el.offsetTop,
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+    });
+  }, [active]);
+
+  useLayoutEffect(() => {
+    measure();
+  }, [measure, condensed]);
+
+  useEffect(() => {
+    window.addEventListener("resize", measure);
+    const observer = new ResizeObserver(measure);
+    if (containerRef.current) observer.observe(containerRef.current);
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer.disconnect();
+    };
+  }, [measure]);
+
+  const isDock = variant === "dock";
+
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative flex",
+        isDock
+          ? "glass-nav w-full items-stretch gap-1 rounded-[1.4rem] p-1.5"
+          : "items-center gap-1",
+      )}
     >
-      <path d="m5 12 4.5 4.5L19 7" />
-    </svg>
+      {indicator ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute z-0 bg-accent shadow-[0_14px_28px_-18px_rgba(0,0,0,0.6)]",
+            isDock ? "rounded-[1.05rem]" : "rounded-full",
+            "transition-[transform,width,height] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          )}
+          style={{
+            transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
+            width: indicator.width,
+            height: indicator.height,
+          }}
+        />
+      ) : null}
+
+      {TABS.map((tab) => {
+        const isActive = active === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            data-tab={tab.id}
+            onClick={() => onChange(tab.id)}
+            aria-current={isActive ? "page" : undefined}
+            title={tab.desc}
+            className={cn(
+              "relative z-10 cursor-pointer font-semibold transition-colors duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
+              isDock
+                ? "flex flex-1 flex-col items-center justify-center gap-1 rounded-[1.05rem] px-1 py-2 text-[10.5px] leading-none"
+                : cn(
+                    "whitespace-nowrap rounded-full text-[12.5px]",
+                    condensed ? "px-3 py-1.5 text-[12px]" : "px-3.5 py-2",
+                  ),
+              isActive ? "text-panel" : "text-muted hover:text-ink",
+            )}
+          >
+            {isDock ? <NavIcon tab={tab.id} className="size-[18px]" /> : null}
+            <span className="max-w-full truncate">{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
+
+/* ─── Nav icons ─────────────────────────────────────────────────────────── */
+
+function NavIcon({ tab, className }: { tab: TabId; className?: string }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.6,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+    className,
+  };
+
+  switch (tab) {
+    case "ringkasan":
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="7" height="9" rx="1.5" />
+          <rect x="14" y="3" width="7" height="5" rx="1.5" />
+          <rect x="14" y="11" width="7" height="10" rx="1.5" />
+          <rect x="3" y="15" width="7" height="6" rx="1.5" />
+        </svg>
+      );
+    case "bahan":
+      return (
+        <svg {...common}>
+          <path d="M21 8l-9-5-9 5 9 5 9-5z" />
+          <path d="M3 8v8l9 5 9-5V8" />
+          <path d="M12 13v8" />
+        </svg>
+      );
+    case "resep":
+      return (
+        <svg {...common}>
+          <path d="M6 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+          <path d="M4 17a2 2 0 0 1 2-2h14" />
+          <path d="M9 7h6" />
+          <path d="M9 11h6" />
+        </svg>
+      );
+    case "simulasi":
+      return (
+        <svg {...common}>
+          <path d="M3 17l6-6 4 4 7-7" />
+          <path d="M14 8h6v6" />
+        </svg>
+      );
+  }
+}
+
+/* ─── Icons ─────────────────────────────────────────────────────────────── */
 
 function HelpIcon({ className }: { className?: string }) {
   return (
@@ -313,7 +359,7 @@ function HelpIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
@@ -332,7 +378,7 @@ function ResetIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden

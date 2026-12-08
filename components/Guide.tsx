@@ -1,7 +1,14 @@
 "use client";
 
 import type { TabId } from "./Header";
-import { Button, Modal } from "./ui";
+import { Button, Eyebrow, Modal } from "./ui";
+
+const TAB_LABELS: Record<TabId, string> = {
+  ringkasan: "Ringkasan",
+  bahan: "Bahan Baku",
+  resep: "Resep",
+  simulasi: "Simulasi",
+};
 
 const STEPS: { tab: TabId; title: string; desc: string; tip?: string }[] = [
   {
@@ -61,12 +68,10 @@ export function Guide({
         </>
       }
     >
-      <div className="space-y-4">
-        <div className="rounded-2xl border border-accent/15 bg-accent-soft/60 px-4 py-3 backdrop-blur-xl">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-accent/70">
-            Alur singkat
-          </p>
-          <p className="mt-1 text-[12.5px] leading-5 text-accent">
+      <div className="space-y-5">
+        <div className="rounded-[1.5rem] bg-accent-soft/60 px-4 py-3.5 ring-1 ring-accent/10">
+          <Eyebrow className="text-accent/70">Alur singkat</Eyebrow>
+          <p className="mt-1.5 text-[12.5px] leading-5 text-accent">
             Atur bahan → susun resep → cek margin → simulasikan. Data contoh
             sudah tersedia, jadi Anda bisa langsung mencoba.
           </p>
@@ -76,26 +81,29 @@ export function Guide({
           {STEPS.map((step, index) => (
             <li
               key={`${step.tab}-${index}`}
-              className="relative flex gap-3.5 pb-4 last:pb-0"
+              className="relative flex gap-3.5 pb-5 last:pb-0"
             >
               {index < STEPS.length - 1 ? (
                 <span
                   aria-hidden
-                  className="absolute bottom-1 left-4 top-9 w-px bg-line/80"
+                  className="absolute bottom-1 left-4 top-9 w-px bg-ink/10"
                 />
               ) : null}
-              <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-white shadow-sm shadow-accent/25">
+              <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-panel shadow-sm shadow-accent/25">
                 {index + 1}
               </span>
               <div className="min-w-0 pt-0.5">
-                <h3 className="text-[13.5px] font-semibold leading-tight text-ink">
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-faint">
+                  {TAB_LABELS[step.tab]}
+                </p>
+                <h3 className="mt-1 text-[13.5px] font-semibold leading-tight text-ink">
                   {step.title}
                 </h3>
                 <p className="mt-1 text-[12.5px] leading-5 text-muted">
                   {step.desc}
                 </p>
                 {step.tip ? (
-                  <p className="mt-1 text-[11.5px] leading-4 text-faint">
+                  <p className="mt-1.5 border-l border-ink/10 pl-2.5 text-[11.5px] leading-4 text-faint">
                     {step.tip}
                   </p>
                 ) : null}
@@ -104,11 +112,9 @@ export function Guide({
           ))}
         </ol>
 
-        <div className="rounded-2xl border border-white/60 bg-white/40 px-4 py-3 backdrop-blur-xl">
-          <p className="text-[11.5px] font-semibold text-ink">
-            Data tersimpan otomatis
-          </p>
-          <p className="mt-1 text-[12px] leading-5 text-muted">
+        <div className="rounded-[1.5rem] bg-ink/[0.03] px-4 py-3.5 ring-1 ring-ink/[0.05]">
+          <Eyebrow>Penyimpanan data</Eyebrow>
+          <p className="mt-1.5 text-[12px] leading-5 text-muted">
             Semua perubahan disimpan di browser ini. Harga bahan disinkronkan
             otomatis setiap hari—dari API harga pasar jika dikonfigurasi, atau
             simulasi kecil bila API belum diatur. Anda juga bisa menekan

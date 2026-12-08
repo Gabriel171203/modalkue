@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useApp } from "@/lib/store";
 import { Dashboard } from "./Dashboard";
 import { Header, type TabId } from "./Header";
@@ -12,48 +12,44 @@ import { Toast } from "./Toast";
 export function App() {
   const { resetData } = useApp();
   const [tab, setTab] = useState<TabId>("ringkasan");
-  const [displayTab, setDisplayTab] = useState<TabId>("ringkasan");
   const [animKey, setAnimKey] = useState(0);
 
-  // Scroll to top and trigger tab animation on change
   function handleTabChange(next: TabId) {
     if (next === tab) return;
     setTab(next);
-    setDisplayTab(next);
     setAnimKey((k) => k + 1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  useEffect(() => {
-    setDisplayTab(tab);
-  }, [tab]);
-
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header active={tab} onChange={handleTabChange} onReset={resetData} />
+      <Header
+        active={tab}
+        onChange={handleTabChange}
+        onReset={resetData}
+      />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-6 sm:px-6 sm:pb-12 sm:pt-8">
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-8 sm:px-6 sm:pt-12 md:pb-16">
         <div key={animKey} className="animate-tab-in">
-          {displayTab === "ringkasan" ? (
+          {tab === "ringkasan" ? (
             <Dashboard
               onOpenSimulation={() => handleTabChange("simulasi")}
               onOpenRecipes={() => handleTabChange("resep")}
             />
           ) : null}
-          {displayTab === "bahan" ? <Ingredients /> : null}
-          {displayTab === "resep" ? <Recipes /> : null}
-          {displayTab === "simulasi" ? <Simulation /> : null}
+          {tab === "bahan" ? <Ingredients /> : null}
+          {tab === "resep" ? <Recipes /> : null}
+          {tab === "simulasi" ? <Simulation /> : null}
         </div>
       </main>
 
-      <footer className="hidden px-4 pb-4 sm:block">
-        <div className="glass-soft mx-auto flex max-w-6xl flex-col gap-1 rounded-3xl px-6 py-4 text-[11px] leading-4 text-faint sm:flex-row sm:items-center sm:justify-between">
+      <footer className="px-4 pb-28 md:pb-8">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-1.5 border-t border-ink/10 pt-5 text-[11px] leading-5 text-faint sm:flex-row sm:items-center sm:justify-between">
           <p>
-            ModalKue — kalkulator HPP untuk home bakery, snack box, dan katering harian.
+            ModalKue — kalkulator HPP untuk home bakery, snack box, dan katering
+            harian.
           </p>
-          <p>
-            Data disimpan di localStorage peramban ini.
-          </p>
+          <p>Data disimpan di localStorage peramban ini.</p>
         </div>
       </footer>
 

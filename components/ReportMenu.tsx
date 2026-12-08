@@ -126,9 +126,9 @@ export function ReportMenu() {
           id="report-menu"
           role="menu"
           aria-label="Pilih format laporan"
-          className="absolute left-0 top-[calc(100%+0.45rem)] z-50 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-xl shadow-black/10 backdrop-blur-xl sm:left-auto sm:right-0"
+          className="absolute left-0 top-[calc(100%+0.55rem)] z-50 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[1.5rem] border border-ink/10 bg-panel p-1.5 shadow-[0_28px_70px_-38px_rgba(33,27,22,0.5)] sm:left-auto sm:right-0"
         >
-          <p className="px-3 pb-1.5 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint">
+          <p className="px-3 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">
             Unduh laporan lengkap
           </p>
           {formats.map((format) => (
@@ -138,9 +138,9 @@ export function ReportMenu() {
               role="menuitem"
               disabled={busy !== null}
               onClick={() => void run(format.id)}
-              className="flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#f1f4ef] focus-visible:bg-[#f1f4ef] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full cursor-pointer items-start gap-3 rounded-[1.1rem] px-3 py-2.5 text-left transition-colors duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="mt-0.5 inline-flex h-7 w-11 shrink-0 items-center justify-center rounded-md border border-[#b7d4c1] bg-[#dcebe1] text-[9px] font-bold tracking-[0.04em] text-accent">
+              <span className="mt-0.5 inline-flex h-7 w-11 shrink-0 items-center justify-center text-[9px] font-bold tracking-[0.12em] text-accent">
                 {format.badge}
               </span>
               <span className="min-w-0">
@@ -153,7 +153,7 @@ export function ReportMenu() {
               </span>
             </button>
           ))}
-          <p className="border-t border-[#ebe7de] px-3 pb-1.5 pt-2 text-[10.5px] leading-4 text-faint">
+          <p className="border-t border-ink/10 px-3 pb-1.5 pt-2 text-[10.5px] leading-4 text-faint">
             Data diproses di perangkat ini dan tidak dikirim ke server.
           </p>
         </div>

@@ -19,8 +19,10 @@ import { localDateKey, type PriceSyncState } from "@/lib/prices";
 import { useApp, type IngredientInput } from "@/lib/store";
 import type { Category, Ingredient, Unit } from "@/lib/types";
 import {
+  Bezel,
   Button,
   EmptyState,
+  Eyebrow,
   Field,
   Modal,
   SectionHeading,
@@ -103,6 +105,14 @@ export function Ingredients() {
     return map;
   }, [data.ingredients, data.recipes]);
 
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<Category, number>();
+    for (const ingredient of data.ingredients) {
+      counts.set(ingredient.category, (counts.get(ingredient.category) ?? 0) + 1);
+    }
+    return counts;
+  }, [data.ingredients]);
+
   function openAdd() {
     setEditing(null);
     setDraft(emptyDraft);
@@ -176,7 +186,6 @@ export function Ingredients() {
     setDeleteTarget(null);
   }
 
-  // Preview konversi — menggunakan unitFactorOf dari calc.ts (bukan duplikasi)
   const previewQty = Number(draft.purchaseQty.replace(",", ".")) || 0;
   const previewPrice = Number(draft.purchasePrice.replace(",", ".")) || 0;
   const previewBaseQty = previewQty * unitFactorOf(draft.purchaseUnit);
@@ -184,7 +193,7 @@ export function Ingredients() {
   const previewUnit = baseUnitOf(draft.purchaseUnit);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <SectionHeading
         kicker="Inventaris harga pasar"
         title="Master bahan baku"
@@ -196,187 +205,285 @@ export function Ingredients() {
         }
       />
 
-      <PriceSyncBar
-        state={priceSync}
-        syncing={priceSyncing}
-        auto={autoPriceSync}
-        onToggleAuto={setAutoPriceSync}
-        onSync={() => void syncPrices({ manual: true })}
-      />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Bezel className="lg:col-span-8" innerClassName="overflow-hidden">
+          <div className="border-b border-ink/10 px-5 py-4">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <Eyebrow>Ledger bahan</Eyebrow>
+                <h2 className="mt-2 font-display text-[1.7rem] leading-tight tracking-[-0.03em] text-ink">
+                  Harga bahan baku
+                </h2>
+              </div>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Cari nama bahan…"
+                  className="field h-10 w-full sm:w-60"
+                  aria-label="Cari bahan"
+                />
+                <select
+                  value={category}
+                  onChange={(event) =>
+                    setCategory(event.target.value as Category | "Semua")
+                  }
+                  className="field h-10 w-full sm:hidden"
+                  aria-label="Filter kategori bahan"
+                >
+                  <option value="Semua">Semua kategori</option>
+                  {CATEGORIES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-      {/* Filter bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Cari nama bahan…"
-          className="field h-9 w-full sm:max-w-xs"
-          aria-label="Cari bahan"
-        />
-        <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5">
-          {(["Semua", ...CATEGORIES] as Array<Category | "Semua">).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setCategory(item)}
-              className={cn(
-                "cursor-pointer h-8 whitespace-nowrap rounded-full border px-3 text-[12px] font-medium transition-all duration-200 active:scale-[0.97]",
-                category === item
-                  ? "border-accent bg-accent text-white shadow-lg shadow-accent/20"
-                  : "border-white/60 bg-white/45 text-muted backdrop-blur-xl hover:border-white/90 hover:bg-white/65 hover:text-ink",
+            <div className="mt-4 hidden items-center gap-1.5 sm:flex">
+              {(["Semua", ...CATEGORIES] as Array<Category | "Semua">).map(
+                (item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setCategory(item)}
+                    className={cn(
+                      "h-8 cursor-pointer whitespace-nowrap rounded-full px-3 text-[12px] font-semibold transition-all duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]",
+                      category === item
+                        ? "bg-accent text-panel"
+                        : "text-muted hover:bg-ink/[0.045] hover:text-ink",
+                    )}
+                  >
+                    {item}
+                  </button>
+                ),
               )}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-      </div>
+            </div>
+          </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="Bahan tidak ditemukan"
-          description="Ubah kata kunci atau tambahkan bahan baru ke master."
-          action={
-            <Button variant="primary" onClick={openAdd}>
-              Tambah bahan
-            </Button>
-          }
-        />
-      ) : (
-        <div className="glass overflow-hidden rounded-3xl">
-          {/* Desktop table */}
-          <div className="hidden md:block">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-white/50 bg-white/35">
-                  <th className="w-[30%] px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Bahan</th>
-                  <th className="w-[15%] px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Kemasan beli</th>
-                  <th className="w-[15%] px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Harga beli</th>
-                  <th className="w-[17%] px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Harga / satuan dasar</th>
-                  <th className="w-[12%] px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Dipakai</th>
-                  <th className="w-[11%] px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
+          {filtered.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                title="Bahan tidak ditemukan"
+                description="Ubah kata kunci atau tambahkan bahan baru ke master."
+                action={
+                  <Button variant="primary" onClick={openAdd}>
+                    Tambah bahan
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <>
+              <div className="hidden md:block">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-ink/10 bg-ink/[0.025]">
+                      <Th className="w-[30%]">Bahan</Th>
+                      <Th className="w-[15%]">Kemasan beli</Th>
+                      <Th className="w-[15%] text-right">Harga beli</Th>
+                      <Th className="w-[17%] text-right">
+                        Harga / satuan dasar
+                      </Th>
+                      <Th className="w-[12%]">Dipakai</Th>
+                      <Th className="w-[11%] text-right">Aksi</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((ingredient) => {
+                      const perBase = pricePerBaseOf(ingredient);
+                      const baseUnit = baseUnitOf(ingredient.purchaseUnit);
+                      return (
+                        <tr
+                          key={ingredient.id}
+                          className="border-b border-ink/10 transition-colors duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] last:border-0 hover:bg-ink/[0.025]"
+                        >
+                          <td className="px-4 py-4 align-top">
+                            <p className="text-[13px] font-semibold leading-5 text-ink">
+                              {ingredient.name}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-faint">
+                              {ingredient.category}
+                            </p>
+                          </td>
+                          <td className="tnum px-4 py-4 align-top text-[12.5px] text-muted">
+                            {formatNumber(ingredient.purchaseQty)}{" "}
+                            {ingredient.purchaseUnit}
+                          </td>
+                          <td className="tnum whitespace-nowrap px-4 py-4 text-right align-top text-[12.5px] text-ink">
+                            {formatRupiah(ingredient.purchasePrice)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-4 text-right align-top">
+                            <p className="tnum text-[13px] font-semibold text-accent">
+                              {formatRupiahPrecise(perBase)}
+                              <span className="font-normal text-muted">
+                                {" "}
+                                / {baseUnit}
+                              </span>
+                            </p>
+                            <p className="tnum mt-0.5 text-[10.5px] text-faint">
+                              {formatTime(ingredient.updatedAt)}
+                            </p>
+                          </td>
+                          <td className="tnum px-4 py-4 align-top text-[12.5px] text-muted">
+                            {usage.get(ingredient.id) ?? 0} resep
+                          </td>
+                          <td className="px-4 py-4 align-top">
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => openEdit(ingredient)}
+                              >
+                                Ubah
+                              </Button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(ingredient)}
+                                aria-label={`Hapus ${ingredient.name}`}
+                                title={`Hapus ${ingredient.name}`}
+                                className="grid size-8 cursor-pointer place-items-center rounded-full text-faint transition-all duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-danger-soft hover:text-danger active:scale-95"
+                              >
+                                <TrashIcon className="size-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="divide-y divide-ink/10 md:hidden">
                 {filtered.map((ingredient) => {
                   const perBase = pricePerBaseOf(ingredient);
                   const baseUnit = baseUnitOf(ingredient.purchaseUnit);
                   return (
-                    <tr
-                      key={ingredient.id}
-                      className="border-b border-white/40 last:border-0 transition-colors duration-150 hover:bg-white/30"
-                    >
-                      <td className="px-3 py-3.5 align-top">
-                        <p className="text-[13px] font-semibold leading-5 text-ink">
-                          {ingredient.name}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-faint">
-                          {ingredient.category}
-                        </p>
-                      </td>
-                      <td className="tnum px-3 py-3.5 text-[12.5px] text-muted">
-                        {formatNumber(ingredient.purchaseQty)} {ingredient.purchaseUnit}
-                      </td>
-                      <td className="tnum px-3 py-3.5 text-right text-[12.5px] text-ink">
-                        {formatRupiah(ingredient.purchasePrice)}
-                      </td>
-                      <td className="px-3 py-3.5 text-right">
-                        <p className="tnum text-[13px] font-semibold text-accent">
-                          {formatRupiahPrecise(perBase)}
-                          <span className="font-normal text-muted"> / {baseUnit}</span>
-                        </p>
-                        <p className="tnum mt-0.5 text-[10.5px] text-faint">
-                          {formatTime(ingredient.updatedAt)}
-                        </p>
-                      </td>
-                      <td className="tnum px-3 py-3.5 text-[12.5px] text-muted">
-                        {usage.get(ingredient.id) ?? 0} resep
-                      </td>
-                      <td className="px-3 py-3.5">
-                        <div className="flex justify-end gap-1">
-                          <Button variant="edit" size="sm" onClick={() => openEdit(ingredient)}>
-                            Ubah
-                          </Button>
-                          <Button variant="dangerSolid" size="sm" onClick={() => setDeleteTarget(ingredient)}>
-                            Hapus
-                          </Button>
+                    <article key={ingredient.id} className="px-4 py-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="text-[13.5px] font-semibold leading-5 text-ink">
+                            {ingredient.name}
+                          </h3>
+                          <p className="mt-0.5 text-[10.5px] text-faint">
+                            {ingredient.category}
+                          </p>
                         </div>
-                      </td>
-                    </tr>
+                        <div className="shrink-0 text-right">
+                          <p className="tnum text-[13px] font-semibold text-accent">
+                            {formatRupiahPrecise(perBase)}
+                          </p>
+                          <p className="text-[10.5px] font-normal text-muted">
+                            / {baseUnit}
+                          </p>
+                        </div>
+                      </div>
+
+                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-ink/10 pt-3">
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                            Kemasan beli
+                          </dt>
+                          <dd className="tnum mt-0.5 text-[12.5px] text-ink">
+                            {formatNumber(ingredient.purchaseQty)}{" "}
+                            {ingredient.purchaseUnit}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                            Harga beli
+                          </dt>
+                          <dd className="tnum mt-0.5 text-[12.5px] text-ink">
+                            {formatRupiah(ingredient.purchasePrice)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                            Dipakai
+                          </dt>
+                          <dd className="tnum mt-0.5 text-[12.5px] text-ink">
+                            {usage.get(ingredient.id) ?? 0} resep
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                            Diperbarui
+                          </dt>
+                          <dd className="mt-0.5 text-[11px] text-muted">
+                            {formatTime(ingredient.updatedAt)}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="mt-3 flex gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => openEdit(ingredient)}
+                        >
+                          Perbarui harga
+                        </Button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(ingredient)}
+                          aria-label={`Hapus ${ingredient.name}`}
+                          className="grid size-8 cursor-pointer place-items-center rounded-full text-faint transition-all duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-danger-soft hover:text-danger active:scale-95"
+                        >
+                          <TrashIcon className="size-3.5" />
+                        </button>
+                      </div>
+                    </article>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            </>
+          )}
+        </Bezel>
 
-          {/* Mobile cards */}
-          <div className="divide-y divide-white/40 md:hidden">
-            {filtered.map((ingredient) => {
-              const perBase = pricePerBaseOf(ingredient);
-              const baseUnit = baseUnitOf(ingredient.purchaseUnit);
-              return (
-                <article key={ingredient.id} className="px-4 py-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-[13.5px] font-semibold leading-5 text-ink">
-                        {ingredient.name}
-                      </h3>
-                      <p className="mt-0.5 text-[10.5px] text-faint">
-                        {ingredient.category}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="tnum text-[13px] font-semibold text-accent">
-                        {formatRupiahPrecise(perBase)}
-                      </p>
-                      <p className="text-[10.5px] font-normal text-muted">/ {baseUnit}</p>
-                    </div>
-                  </div>
+        <aside className="space-y-4 lg:col-span-4">
+          <PriceSyncCard
+            state={priceSync}
+            syncing={priceSyncing}
+            auto={autoPriceSync}
+            onToggleAuto={setAutoPriceSync}
+            onSync={() => void syncPrices({ manual: true })}
+          />
 
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-white/40 pt-3">
-                    <div>
-                      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">Kemasan beli</dt>
-                      <dd className="tnum mt-0.5 text-[12.5px] text-ink">
-                        {formatNumber(ingredient.purchaseQty)} {ingredient.purchaseUnit}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">Harga beli</dt>
-                      <dd className="tnum mt-0.5 text-[12.5px] text-ink">
-                        {formatRupiah(ingredient.purchasePrice)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">Dipakai</dt>
-                      <dd className="tnum mt-0.5 text-[12.5px] text-ink">
-                        {usage.get(ingredient.id) ?? 0} resep
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">Diperbarui</dt>
-                      <dd className="mt-0.5 text-[11px] text-muted">
-                        {formatTime(ingredient.updatedAt)}
-                      </dd>
-                    </div>
-                  </dl>
+          <Bezel innerClassName="p-5">
+            <Eyebrow>Ringkasan kategori</Eyebrow>
+            <div className="mt-4 space-y-3">
+              {CATEGORIES.map((item) => (
+                <div
+                  key={item}
+                  className="flex items-center justify-between gap-3 border-b border-ink/10 pb-2.5 last:border-0 last:pb-0"
+                >
+                  <span className="text-[12px] text-muted">{item}</span>
+                  <span className="tnum text-[12px] font-semibold text-ink">
+                    {categoryCounts.get(item) ?? 0}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Bezel>
 
-                  <div className="mt-3 flex gap-2">
-                    <Button variant="edit" size="sm" className="flex-1" onClick={() => openEdit(ingredient)}>
-                      Perbarui harga
-                    </Button>
-                    <Button variant="dangerSolid" size="sm" onClick={() => setDeleteTarget(ingredient)}>
-                      Hapus
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      )}
+          <Bezel innerClassName="p-5">
+            <Eyebrow>Catatan harga</Eyebrow>
+            <p className="mt-3 font-display text-[1.45rem] leading-tight tracking-[-0.02em] text-ink">
+              Harga per satuan dasar
+            </p>
+            <p className="mt-2 text-[12px] leading-5 text-muted">
+              Semua resep memakai harga per gram, mililiter, atau pcs. Perbarui
+              harga kemasan di sini, lalu HPP seluruh resep terkait dihitung
+              ulang otomatis.
+            </p>
+          </Bezel>
+        </aside>
+      </div>
 
-      {/* Add/Edit modal */}
       <Modal
         open={editorOpen}
         onClose={closeEditor}
@@ -388,7 +495,9 @@ export function Ingredients() {
         }
         footer={
           <>
-            <Button variant="ghost" onClick={closeEditor}>Batal</Button>
+            <Button variant="ghost" onClick={closeEditor}>
+              Batal
+            </Button>
             <Button variant="primary" type="submit" form="ingredient-form">
               {editing ? "Simpan perubahan" : "Tambah bahan"}
             </Button>
@@ -407,7 +516,9 @@ export function Ingredients() {
               autoFocus
             />
             {errors.name ? (
-              <span className="mt-1 block text-[11.5px] text-danger">{errors.name}</span>
+              <span className="mt-1 block text-[11.5px] text-danger">
+                {errors.name}
+              </span>
             ) : null}
           </Field>
 
@@ -448,7 +559,9 @@ export function Ingredients() {
                 placeholder="1000"
               />
               {errors.purchaseQty ? (
-                <span className="mt-1 block text-[11.5px] text-danger">{errors.purchaseQty}</span>
+                <span className="mt-1 block text-[11.5px] text-danger">
+                  {errors.purchaseQty}
+                </span>
               ) : null}
             </Field>
             <Field label="Satuan beli">
@@ -463,7 +576,9 @@ export function Ingredients() {
                 }
               >
                 {PURCHASE_UNITS.map((unit) => (
-                  <option key={unit} value={unit}>{unit}</option>
+                  <option key={unit} value={unit}>
+                    {unit}
+                  </option>
                 ))}
               </select>
             </Field>
@@ -491,26 +606,32 @@ export function Ingredients() {
               />
             </div>
             {errors.purchasePrice ? (
-              <span className="mt-1 block text-[11.5px] text-danger">{errors.purchasePrice}</span>
+              <span className="mt-1 block text-[11.5px] text-danger">
+                {errors.purchasePrice}
+              </span>
             ) : null}
           </Field>
 
-          {/* Conversion preview */}
-          <div className="rounded-2xl border border-accent/20 bg-accent-soft/70 px-3.5 py-3 backdrop-blur-xl">
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-accent/70">
+          <div className="rounded-[1.5rem] bg-accent-soft/70 px-4 py-3.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent/70">
               Hasil konversi otomatis
             </p>
-            <p className="tnum mt-2 text-[20px] font-semibold text-accent">
+            <p className="tnum mt-2 text-[22px] font-semibold text-accent">
               {formatRupiahPrecise(previewPerBase)}
-              <span className="text-[13px] font-normal text-accent/60"> / {previewUnit}</span>
+              <span className="text-[13px] font-normal text-accent/60">
+                {" "}
+                / {previewUnit}
+              </span>
             </p>
             <p className="tnum mt-1.5 text-[11.5px] leading-4 text-accent/70">
               {formatNumber(previewQty)} {draft.purchaseUnit} ={" "}
               {formatNumber(previewBaseQty)} {previewUnit}
               {editing ? (
                 <>
-                  {" "}· dipakai di{" "}
-                  {recipesUsingIngredient(data.recipes, editing.id).length} resep
+                  {" "}
+                  · dipakai di{" "}
+                  {recipesUsingIngredient(data.recipes, editing.id).length}{" "}
+                  resep
                 </>
               ) : null}
             </p>
@@ -518,7 +639,6 @@ export function Ingredients() {
         </form>
       </Modal>
 
-      {/* Delete confirmation */}
       <Modal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
@@ -530,8 +650,12 @@ export function Ingredients() {
         }
         footer={
           <>
-            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>Batal</Button>
-            <Button variant="danger" onClick={confirmDelete}>Hapus bahan</Button>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+              Batal
+            </Button>
+            <Button variant="danger" onClick={confirmDelete}>
+              Hapus bahan
+            </Button>
           </>
         }
       >
@@ -544,7 +668,26 @@ export function Ingredients() {
   );
 }
 
-function PriceSyncBar({
+function Th({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <th
+      className={cn(
+        "px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted",
+        className,
+      )}
+    >
+      {children}
+    </th>
+  );
+}
+
+function PriceSyncCard({
   state,
   syncing,
   auto,
@@ -565,33 +708,39 @@ function PriceSyncBar({
     : "Otomatis setiap hari";
 
   return (
-    <div className="glass flex flex-col gap-3 rounded-3xl px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-3">
+    <Bezel innerClassName="p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <Eyebrow>Market pulse</Eyebrow>
+          <p className="mt-3 font-display text-[1.55rem] leading-tight tracking-[-0.02em] text-ink">
+            {state
+              ? `Harga ${isToday ? "hari ini" : formatDate(state.syncedAt)}`
+              : "Belum disinkronkan"}
+          </p>
+        </div>
         <span
           className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-xl",
+            "grid size-10 shrink-0 place-items-center rounded-full",
             state?.error
               ? "bg-danger-soft text-danger"
               : "bg-accent-soft text-accent",
           )}
         >
-          <SyncIcon
-            className={cn("size-[18px]", syncing && "animate-spin")}
-          />
+          <SyncIcon className={cn("size-5", syncing && "animate-spin")} />
         </span>
-        <div className="min-w-0">
-          <p className="text-[12.5px] font-semibold text-ink">
-            {state
-              ? `Harga diperbarui ${isToday ? "hari ini" : formatDate(state.syncedAt)}`
-              : "Harga pasar belum disinkronkan"}
-          </p>
-          <p className="mt-0.5 text-[11px] leading-4 text-muted">
-            {state?.error ? state.error : detail}
-          </p>
-        </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3">
+      <p className="mt-2 text-[12px] leading-5 text-muted">
+        {state?.error ? state.error : detail}
+      </p>
+
+      <div className="mt-5 flex items-center justify-between gap-3 rounded-[1.25rem] bg-ink/[0.035] px-3.5 py-3">
+        <div>
+          <p className="text-[12px] font-semibold text-ink">
+            Sinkronisasi otomatis
+          </p>
+          <p className="text-[10.5px] text-faint">Setiap hari</p>
+        </div>
         <button
           type="button"
           role="switch"
@@ -599,30 +748,31 @@ function PriceSyncBar({
           aria-label="Sinkronisasi harga otomatis harian"
           onClick={() => onToggleAuto(!auto)}
           className={cn(
-            "relative h-5 w-9 cursor-pointer rounded-full border transition-colors",
+            "relative h-5 w-9 cursor-pointer rounded-full border transition-colors duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
             auto
               ? "border-accent/30 bg-accent"
-              : "border-line-strong bg-white/60",
+              : "border-line-strong bg-ink/10",
           )}
         >
           <span
             className={cn(
-              "absolute top-0.5 size-3.5 rounded-full bg-white shadow-sm transition-transform",
+              "absolute top-0.5 size-3.5 rounded-full bg-panel shadow-sm transition-transform duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
               auto ? "translate-x-[18px]" : "translate-x-0.5",
             )}
           />
         </button>
-        <span className="text-[11px] font-medium text-muted">Otomatis</span>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onSync}
-          disabled={syncing}
-        >
-          {syncing ? "Memperbarui…" : "Perbarui sekarang"}
-        </Button>
       </div>
-    </div>
+
+      <Button
+        variant="secondary"
+        size="sm"
+        className="mt-3 w-full"
+        onClick={onSync}
+        disabled={syncing}
+      >
+        {syncing ? "Memperbarui…" : "Perbarui sekarang"}
+      </Button>
+    </Bezel>
   );
 }
 
@@ -632,7 +782,7 @@ function SyncIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
@@ -642,6 +792,27 @@ function SyncIcon({ className }: { className?: string }) {
       <path d="M3 21v-5h5" />
       <path d="M3 12A9 9 0 0 1 18.5 5.8L21 8" />
       <path d="M21 3v5h-5" />
+    </svg>
+  );
+}
+
+function TrashIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={className}
+    >
+      <path d="M4 7h16" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+      <path d="M6 7l1 12h10l1-12" />
+      <path d="M9 7V5h6v2" />
     </svg>
   );
 }

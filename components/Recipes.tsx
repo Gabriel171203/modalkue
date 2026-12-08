@@ -4,11 +4,13 @@ import { useState } from "react";
 import { computeRecipe } from "@/lib/calc";
 import { formatPercent, formatRupiah } from "@/lib/format";
 import { useApp } from "@/lib/store";
-import type { Recipe } from "@/lib/types";
+import type { Recipe, RecipeCost } from "@/lib/types";
 import { RecipeEditor } from "./RecipeEditor";
 import {
+  Bezel,
   Button,
   EmptyState,
+  Eyebrow,
   Modal,
   SectionHeading,
   StatusBadge,
@@ -44,7 +46,7 @@ export function Recipes() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <SectionHeading
         kicker="Manajemen resep"
         title="Resep & kalkulator HPP"
@@ -67,156 +69,17 @@ export function Recipes() {
           }
         />
       ) : (
-        <div className="glass overflow-hidden rounded-3xl">
-          {/* Desktop table */}
-          <div className="hidden md:block">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-white/50 bg-white/35">
-                  <th className="w-[31%] px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Produk</th>
-                  <th className="w-[16%] px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">HPP / unit</th>
-                  <th className="w-[15%] px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Harga jual / unit</th>
-                  <th className="w-[13%] px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Margin</th>
-                  <th className="w-[13%] px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Status</th>
-                  <th className="w-[12%] px-3 py-2.5 text-right text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ recipe, cost }) => (
-                  <tr
-                    key={recipe.id}
-                    className="border-b border-white/40 last:border-0 transition-colors duration-150 hover:bg-white/30"
-                  >
-                    <td className="px-3 py-3.5 align-top">
-                      <p className="text-[13px] font-semibold leading-5 text-ink">
-                        {recipe.name}
-                      </p>
-                      <p className="mt-0.5 text-[11.5px] leading-4 text-faint">
-                        {recipe.yieldQty} {recipe.yieldUnit}
-                        {recipe.yieldNote ? ` · ${recipe.yieldNote}` : ""}
-                      </p>
-                      <p className="tnum mt-1 text-[10.5px] text-faint">
-                        {recipe.items.length} bahan · target {formatPercent(recipe.targetMargin)}
-                      </p>
-                    </td>
-                    <td className="px-3 py-3.5 text-right align-top">
-                      <p className="tnum text-[13px] font-medium text-ink">
-                        {formatRupiah(cost.hppPerUnit)}
-                      </p>
-                      <p className="tnum mt-0.5 text-[11px] text-faint">
-                        {recipe.yieldQty > 1 ? `total ${formatRupiah(cost.hppBatch)}` : `per ${recipe.yieldUnit}`}
-                      </p>
-                    </td>
-                    <td className="px-3 py-3.5 text-right align-top">
-                      <p className="tnum text-[13px] font-medium text-ink">
-                        {formatRupiah(recipe.sellingPrice)}
-                      </p>
-                      <p className="tnum mt-0.5 text-[11px] text-faint">
-                        per {recipe.yieldUnit}
-                        {recipe.yieldQty > 1 ? ` · total ${formatRupiah(cost.revenueBatch)}` : ""}
-                      </p>
-                    </td>
-                    <td className="px-3 py-3.5 text-right align-top">
-                      <p className="tnum text-[13px] font-semibold text-ink">
-                        {formatPercent(cost.margin)}
-                      </p>
-                      <p className="tnum mt-0.5 text-[11px] text-faint">
-                        saran {formatRupiah(cost.suggestedPrice)}
-                      </p>
-                      {/* Inline margin bar */}
-                      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
-                        <div
-                          className={cn(
-                            "h-full rounded-full transition-all duration-500",
-                            cost.status === "AMAN" ? "bg-accent" : cost.status === "MENIPIS" ? "bg-warn" : "bg-danger",
-                          )}
-                          style={{ width: `${Math.min(100, Math.max(0, cost.margin))}%` }}
-                        />
-                      </div>
-                    </td>
-                    <td className="px-3 py-3.5 align-top">
-                      <StatusBadge status={cost.status} />
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="edit" size="sm" onClick={() => openEdit(recipe)}>Ubah</Button>
-                        <Button variant="dangerSolid" size="sm" onClick={() => setDeleteTarget(recipe)}>Hapus</Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile cards */}
-          <div className="divide-y divide-white/40 md:hidden">
-            {rows.map(({ recipe, cost }) => (
-              <article key={recipe.id} className="px-4 py-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-[13.5px] font-semibold leading-5 text-ink">
-                      {recipe.name}
-                    </h3>
-                    <p className="mt-0.5 text-[11.5px] leading-4 text-faint">
-                      {recipe.yieldQty} {recipe.yieldUnit}
-                      {recipe.yieldNote ? ` · ${recipe.yieldNote}` : ""}
-                    </p>
-                    <p className="tnum mt-1 text-[10.5px] text-faint">
-                      {recipe.items.length} bahan · target {formatPercent(recipe.targetMargin)}
-                    </p>
-                  </div>
-                  <StatusBadge status={cost.status} />
-                </div>
-
-                {/* Margin bar */}
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all duration-700",
-                      cost.status === "AMAN" ? "bg-accent" : cost.status === "MENIPIS" ? "bg-warn" : "bg-danger",
-                    )}
-                    style={{ width: `${Math.min(100, Math.max(0, cost.margin))}%` }}
-                  />
-                </div>
-
-                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-white/40 pt-3">
-                  <div>
-                    <dt className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">HPP / unit</dt>
-                    <dd className="tnum mt-0.5 text-[13px] font-medium text-ink">{formatRupiah(cost.hppPerUnit)}</dd>
-                    <dd className="tnum mt-0.5 text-[10.5px] text-faint">
-                      {recipe.yieldQty > 1 ? `total ${formatRupiah(cost.hppBatch)}` : `per ${recipe.yieldUnit}`}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">Harga jual</dt>
-                    <dd className="tnum mt-0.5 text-[13px] font-medium text-ink">{formatRupiah(recipe.sellingPrice)}</dd>
-                    <dd className="tnum mt-0.5 text-[10.5px] text-faint">
-                      per {recipe.yieldUnit}
-                      {recipe.yieldQty > 1 ? ` · total ${formatRupiah(cost.revenueBatch)}` : ""}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">Margin aktual</dt>
-                    <dd className="tnum mt-0.5 text-[13px] font-medium text-ink">{formatPercent(cost.margin)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-muted">Saran harga</dt>
-                    <dd className="tnum mt-0.5 text-[13px] font-medium text-ink">{formatRupiah(cost.suggestedPrice)}</dd>
-                  </div>
-                </dl>
-
-                <div className="mt-3 flex gap-2">
-                  <Button variant="edit" size="sm" className="flex-1" onClick={() => openEdit(recipe)}>
-                    Ubah resep
-                  </Button>
-                  <Button variant="dangerSolid" size="sm" onClick={() => setDeleteTarget(recipe)}>
-                    Hapus
-                  </Button>
-                </div>
-              </article>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {rows.map(({ recipe, cost }, index) => (
+            <RecipeCard
+              key={recipe.id}
+              recipe={recipe}
+              cost={cost}
+              featured={index === 0}
+              onEdit={() => openEdit(recipe)}
+              onDelete={() => setDeleteTarget(recipe)}
+            />
+          ))}
         </div>
       )}
 
@@ -235,11 +98,19 @@ export function Recipes() {
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
         title="Hapus resep?"
-        description={deleteTarget ? `${deleteTarget.name} akan dihapus dari daftar produk.` : undefined}
+        description={
+          deleteTarget
+            ? `${deleteTarget.name} akan dihapus dari daftar produk.`
+            : undefined
+        }
         footer={
           <>
-            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>Batal</Button>
-            <Button variant="danger" onClick={confirmDelete}>Hapus resep</Button>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+              Batal
+            </Button>
+            <Button variant="danger" onClick={confirmDelete}>
+              Hapus resep
+            </Button>
           </>
         }
       >
@@ -249,5 +120,200 @@ export function Recipes() {
         </p>
       </Modal>
     </div>
+  );
+}
+
+function RecipeCard({
+  recipe,
+  cost,
+  featured,
+  onEdit,
+  onDelete,
+}: {
+  recipe: Recipe;
+  cost: RecipeCost;
+  featured: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <Bezel
+      className={cn(featured && "md:col-span-2")}
+      innerClassName="flex h-full flex-col p-5 sm:p-6"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {featured ? <Eyebrow>Resep utama</Eyebrow> : null}
+          <h2
+            className={cn(
+              "font-display leading-tight tracking-[-0.03em] text-ink",
+              featured
+                ? "mt-2 text-[2rem] sm:text-[2.45rem]"
+                : "text-[1.35rem]",
+            )}
+          >
+            {recipe.name}
+          </h2>
+          <p className="mt-1 text-[11.5px] leading-4 text-faint">
+            {recipe.yieldQty} {recipe.yieldUnit}
+            {recipe.yieldNote ? ` · ${recipe.yieldNote}` : ""}
+          </p>
+        </div>
+        <StatusBadge status={cost.status} />
+      </div>
+
+      <div
+        className={cn(
+          "mt-5",
+          featured ? "grid gap-5 sm:grid-cols-2" : "",
+        )}
+      >
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+            HPP / unit
+          </p>
+          <p
+            className={cn(
+              "font-display leading-none tracking-[-0.04em] text-ink",
+              featured ? "mt-2 text-[2.7rem]" : "mt-1.5 text-[1.8rem]",
+            )}
+          >
+            {formatRupiah(cost.hppPerUnit)}
+          </p>
+          <p className="tnum mt-1.5 text-[11px] text-faint">
+            {recipe.yieldQty > 1
+              ? `total adonan ${formatRupiah(cost.hppBatch)}`
+              : `per ${recipe.yieldUnit}`}
+          </p>
+        </div>
+
+        <div className={featured ? "sm:text-right" : "mt-4"}>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+            Margin aktual
+          </p>
+          <p
+            className={cn(
+              "font-display leading-none tracking-[-0.04em]",
+              featured ? "mt-2 text-[2.7rem]" : "mt-1.5 text-[1.8rem]",
+              cost.status === "AMAN"
+                ? "text-accent"
+                : cost.status === "MENIPIS"
+                  ? "text-warn"
+                  : "text-danger",
+            )}
+          >
+            {formatPercent(cost.margin)}
+          </p>
+          <p className="tnum mt-1.5 text-[11px] text-faint">
+            target {formatPercent(recipe.targetMargin)}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-ink/10">
+        <div
+          className={cn(
+            "h-full rounded-full transition-all duration-[520ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
+            cost.status === "AMAN"
+              ? "bg-accent"
+              : cost.status === "MENIPIS"
+                ? "bg-warn"
+                : "bg-danger",
+          )}
+          style={{ width: `${Math.min(100, Math.max(0, cost.margin))}%` }}
+        />
+      </div>
+
+      <dl
+        className={cn(
+          "mt-5 grid gap-3 border-t border-ink/10 pt-4",
+          featured ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2",
+        )}
+      >
+        <RecipeStat
+          label="Harga jual"
+          value={formatRupiah(recipe.sellingPrice)}
+          sub={`per ${recipe.yieldUnit}`}
+        />
+        <RecipeStat
+          label="Saran harga"
+          value={formatRupiah(cost.suggestedPrice)}
+          sub={`per ${recipe.yieldUnit}`}
+        />
+        <RecipeStat
+          label="Bahan"
+          value={`${recipe.items.length}`}
+          sub="komposisi"
+        />
+        <RecipeStat
+          label="Target margin"
+          value={formatPercent(recipe.targetMargin)}
+          sub="dari harga jual"
+        />
+      </dl>
+
+      <div className="mt-auto flex gap-2 pt-5">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="flex-1"
+          onClick={onEdit}
+        >
+          Ubah resep
+        </Button>
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Hapus resep ${recipe.name}`}
+          title={`Hapus resep ${recipe.name}`}
+          className="grid size-8 cursor-pointer place-items-center rounded-full text-faint transition-all duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-danger-soft hover:text-danger active:scale-95"
+        >
+          <TrashIcon className="size-3.5" />
+        </button>
+      </div>
+    </Bezel>
+  );
+}
+
+function RecipeStat({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+}) {
+  return (
+    <div>
+      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+        {label}
+      </dt>
+      <dd className="tnum mt-0.5 text-[12.5px] font-medium text-ink">
+        {value}
+      </dd>
+      <dd className="text-[10.5px] text-faint">{sub}</dd>
+    </div>
+  );
+}
+
+function TrashIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={className}
+    >
+      <path d="M4 7h16" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+      <path d="M6 7l1 12h10l1-12" />
+      <path d="M9 7V5h6v2" />
+    </svg>
   );
 }
