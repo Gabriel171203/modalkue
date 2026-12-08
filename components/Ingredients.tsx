@@ -705,7 +705,9 @@ function PriceSyncCard({
     state?.source === "api" ? "API harga pasar" : "Simulasi harian";
   const detail = state
     ? `${sourceLabel} · ${state.changed} bahan disesuaikan`
-    : "Otomatis setiap hari";
+    : auto
+      ? "Akan dicek otomatis setiap hari"
+      : "Pengecekan otomatis sedang nonaktif";
 
   return (
     <Bezel innerClassName="p-5">
@@ -739,13 +741,19 @@ function PriceSyncCard({
           <p className="text-[12px] font-semibold text-ink">
             Sinkronisasi otomatis
           </p>
-          <p className="text-[10.5px] text-faint">Setiap hari</p>
+          <p className="text-[10.5px] text-faint">
+            {auto ? "Setiap hari" : "Nonaktif"}
+          </p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={auto}
-          aria-label="Sinkronisasi harga otomatis harian"
+          aria-label={
+            auto
+              ? "Matikan sinkronisasi harga otomatis"
+              : "Aktifkan sinkronisasi harga otomatis"
+          }
           onClick={() => onToggleAuto(!auto)}
           className={cn(
             "relative h-5 w-9 cursor-pointer rounded-full border transition-colors duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
@@ -756,8 +764,8 @@ function PriceSyncCard({
         >
           <span
             className={cn(
-              "absolute top-0.5 size-3.5 rounded-full bg-panel shadow-sm transition-transform duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
-              auto ? "translate-x-[18px]" : "translate-x-0.5",
+              "absolute left-0.5 top-[3px] size-3.5 rounded-full bg-panel shadow-sm transition-transform duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
+              auto ? "translate-x-[18px]" : "translate-x-0",
             )}
           />
         </button>
